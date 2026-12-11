@@ -22,9 +22,9 @@ export ROSBE_ARCH_PREFIX="$ROSBE_PREFIX/i386"
 export ROSBE_TARGET="i686-w64-mingw32"
 export ROSBE_TARGET_PREFIX="$ROSBE_ARCH_PREFIX/$ROSBE_TARGET"
 
-# The BlastmasterOS Windows toolchain file uses a configurable command prefix.
-# The verified RosBE build installs target-prefixed compiler/binutils commands.
-export MINGW_TOOLCHAIN_PREFIX="${BOSDE_MINGW_TOOLCHAIN_PREFIX:-$ROSBE_TARGET-}"
+# BlastmasterOS's current Windows i386 toolchain file uses unprefixed command
+# names. Create aliases inside this RosBE installation for its compiler tools.
+export MINGW_TOOLCHAIN_PREFIX=""
 
 # Target compiler and binutils.
 export CC="$ROSBE_ARCH_PREFIX/bin/$ROSBE_TARGET-gcc.exe"
@@ -50,6 +50,33 @@ export ROSBE_TOOLCHAIN_FILE="${BOSDE_TOOLCHAIN_FILE:-$BOSDE_ROOT/rosbe-i386-tool
 
 # Put RosBE ahead of MSYS2 so target tools are selected consistently.
 export PATH="$ROSBE_PREFIX/bin:$ROSBE_ARCH_PREFIX/bin:$ROSBE_TARGET_PREFIX/bin:/mingw32/bin:/usr/bin:$PATH"
+
+rosbe_link_tool()
+{
+    local name="$1"
+    local destination="$ROSBE_ARCH_PREFIX/bin/$name.exe"
+    local candidate
+
+    for candidate in \
+        "$destination" \
+        "$ROSBE_TARGET_PREFIX/bin/$name.exe" \
+        "$ROSBE_ARCH_PREFIX/bin/$ROSBE_TARGET-$name.exe" \
+        "$ROSBE_TARGET_PREFIX/bin/$ROSBE_TARGET-$name.exe"; do
+        if [[ -f "$candidate" ]]; then
+            if [[ "$candidate" != "$destination" ]]; then
+                ln -sf "$candidate" "$destination"
+            fi
+            return 0
+        fi
+    done
+    return 1
+}
+
+# The current BlastmasterOS i386 toolchain file looks for unprefixed commands.
+# Alias only binaries found inside this RosBE installation.
+for tool in gcc g++ windmc windres dlltool objcopy; do
+    rosbe_link_tool "$tool" || true
+done
 
 # Generate a CMake toolchain file with Windows-format paths.
 {
@@ -82,12 +109,13 @@ rosbe_verify()
     done
 
     echo
-    echo "===== BlastmasterOS MinGW tools ====="
+    echo "===== BlastmasterOS i386 tools ====="
     for tool in gcc g++ windmc windres dlltool objcopy; do
-        if command -v "${MINGW_TOOLCHAIN_PREFIX}${tool}" >/dev/null 2>&1; then
-            echo "[OK] ${MINGW_TOOLCHAIN_PREFIX}${tool}: $(command -v "${MINGW_TOOLCHAIN_PREFIX}${tool}")"
+        resolved="$(command -v "$tool" 2>/dev/null || true)"
+        if [[ -n "$resolved" && "$resolved" == "$ROSBE_ARCH_PREFIX/"* ]]; then
+            echo "[OK] $tool: $resolved"
         else
-            echo "[FAIL] ${MINGW_TOOLCHAIN_PREFIX}${tool} not found on PATH"
+            echo "[FAIL] $tool is not resolving to a RosBE tool (found: ${resolved:-not found})"
             failed=1
         fi
     done
@@ -163,7 +191,6 @@ echo
 echo "BosDE RosBE environment loaded."
 echo "RosBE:  $ROSBE_ROOT"
 echo "Target: $ROSBE_TARGET"
-echo "BlastmasterOS tool prefix: $MINGW_TOOLCHAIN_PREFIX"
 echo "GCC:    $CC"
 echo "G++:    $CXX"
 echo "CMake:  $CMAKE"
