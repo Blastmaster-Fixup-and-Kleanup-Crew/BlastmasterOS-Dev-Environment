@@ -38,8 +38,11 @@ source RosBE-Windows/Buildtoolchain/rosbe-env-mingw32.sh
 ```
 
 The script sets `CC`, `CXX`, Binutils variables, Bison/Flex/CMake/Ninja
-paths, the Bison data and M4 paths, and generates a native-Windows-path CMake
-toolchain file. It places the RosBE directories ahead of MSYS2 in `PATH`.
+paths, and the Bison data and M4 paths. It also creates RosBE-local unprefixed
+aliases for the i386 compiler tools expected by the current BlastmasterOS
+`toolchain-gcc.cmake`. The aliases point only to tools found inside this
+RosBE installation; the script does not silently substitute MSYS2 host tools.
+RosBE directories are placed ahead of MSYS2 in `PATH`.
 
 ## Verify
 
@@ -67,9 +70,25 @@ You can check the active compiler directly with:
 
 The target should be `i686-w64-mingw32`.
 
-## Use with CMake
+## Configure and build BlastmasterOS
 
-The script exports `ROSBE_TOOLCHAIN_FILE`. Configure a project with:
+The BlastmasterOS source repository's `configure.sh` selects its own
+`toolchain-gcc.cmake`. That file expects unprefixed i386 tool names on
+Windows, which the activation script exposes from the RosBE installation.
+
+From the BlastmasterOS source root:
+
+```bash
+export ROS_ARCH=i386
+sh ./configure.sh
+cmake --build output-MinGW-i386 --parallel
+```
+
+If you configured from a separate build directory or selected a different
+generator, use the output directory printed by the configure script.
+
+For a separate CMake project, the script also exports `ROSBE_TOOLCHAIN_FILE`
+with native Windows paths to the RosBE C and C++ compilers:
 
 ```bash
 "$CMAKE" -S path/to/source -B path/to/build \
@@ -77,15 +96,8 @@ The script exports `ROSBE_TOOLCHAIN_FILE`. Configure a project with:
   -DCMAKE_TOOLCHAIN_FILE="$ROSBE_TOOLCHAIN_FILE"
 ```
 
-Then build it with:
-
-```bash
-"$CMAKE" --build path/to/build
-```
-
-Use the source and build paths appropriate to your project. Keep generated
-build directories and installed compiler binaries out of Git; commit the
-build scripts and documentation, not the locally built toolchain.
+Keep generated build directories and installed compiler binaries out of Git;
+commit the build scripts and documentation, not the locally built toolchain.
 
 ## Notes
 
