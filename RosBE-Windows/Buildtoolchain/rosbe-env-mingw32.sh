@@ -22,6 +22,10 @@ export ROSBE_ARCH_PREFIX="$ROSBE_PREFIX/i386"
 export ROSBE_TARGET="i686-w64-mingw32"
 export ROSBE_TARGET_PREFIX="$ROSBE_ARCH_PREFIX/$ROSBE_TARGET"
 
+# The BlastmasterOS Windows toolchain file uses a configurable command prefix.
+# The verified RosBE build installs target-prefixed compiler/binutils commands.
+export MINGW_TOOLCHAIN_PREFIX="${BOSDE_MINGW_TOOLCHAIN_PREFIX:-$ROSBE_TARGET-}"
+
 # Target compiler and binutils.
 export CC="$ROSBE_ARCH_PREFIX/bin/$ROSBE_TARGET-gcc.exe"
 export CXX="$ROSBE_ARCH_PREFIX/bin/$ROSBE_TARGET-g++.exe"
@@ -73,6 +77,17 @@ rosbe_verify()
             echo "[OK] $tool"
         else
             echo "[FAIL] $tool"
+            failed=1
+        fi
+    done
+
+    echo
+    echo "===== BlastmasterOS MinGW tools ====="
+    for tool in gcc g++ windmc windres dlltool objcopy; do
+        if command -v "${MINGW_TOOLCHAIN_PREFIX}${tool}" >/dev/null 2>&1; then
+            echo "[OK] ${MINGW_TOOLCHAIN_PREFIX}${tool}: $(command -v "${MINGW_TOOLCHAIN_PREFIX}${tool}")"
+        else
+            echo "[FAIL] ${MINGW_TOOLCHAIN_PREFIX}${tool} not found on PATH"
             failed=1
         fi
     done
@@ -148,6 +163,7 @@ echo
 echo "BosDE RosBE environment loaded."
 echo "RosBE:  $ROSBE_ROOT"
 echo "Target: $ROSBE_TARGET"
+echo "BlastmasterOS tool prefix: $MINGW_TOOLCHAIN_PREFIX"
 echo "GCC:    $CC"
 echo "G++:    $CXX"
 echo "CMake:  $CMAKE"
