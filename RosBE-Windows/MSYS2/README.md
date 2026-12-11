@@ -4,6 +4,10 @@ This directory adds a native MSYS2 host setup for the BlastmasterOS Development
 Environment (BosDE). It does not replace RosBE and does not build or install
 cross-compilers.
 
+> **Shell distinction:** this guide covers the MSYS2 **MSYS** host shell. The
+> separately verified native Windows i386 toolchain uses the **MINGW32** shell;
+> see [the MINGW32 RosBE activation guide](../Buildtoolchain/README-MINGW32.md).
+
 ## Design
 
 BosDE uses a **hybrid** toolchain model:
