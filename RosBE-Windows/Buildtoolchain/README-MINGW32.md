@@ -70,6 +70,27 @@ You can check the active compiler directly with:
 
 The target should be `i686-w64-mingw32`.
 
+## Build through the BosDE helper
+
+For the repository's normal build flow, activate this toolchain from the
+MSYS2 MINGW32 shell, then run the existing helper from the Dev Environment
+repository root. Set the source path if the two repositories are not siblings:
+
+```bash
+export BOSDE_WORK_ROOT="$HOME/BosDE-RosBE-Windows"
+export BOSDE_ROSBE_ROOT="$BOSDE_WORK_ROOT/RosBE"
+source RosBE-Windows/Buildtoolchain/rosbe-env-mingw32.sh
+
+export ROS_ARCH=i386
+export BLASTMASTEROS_SOURCE_DIR="$HOME/BlastmasterOS"
+sh ./build-blastmasteros.sh
+```
+
+Replace the two example directory paths with your actual local paths. The
+helper configures in the Dev Environment repository's separate
+`build/BlastmasterOS` directory and builds with CMake. It does not alter the
+BlastmasterOS source tree.
+
 ## Configure and build BlastmasterOS
 
 The BlastmasterOS source repository's `configure.sh` selects its own
